@@ -1,0 +1,177 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+model User {
+  id           String          @id @default(cuid())
+  username     String          @unique
+  name         String
+  email        String          @unique
+  passwordHash String
+  image        String?
+  role         Role            @default(USER)
+  createdAt    DateTime        @default(now())
+  attempts     QuizAttempt[]
+  challenges   UserChallenge[]
+  ratings      QuizRating[]
+  quizRuns     QuizRun[]
+  authSessions AuthSession[]
+}
+
+model Category {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String
+  slug        String   @unique
+  quizzes     Quiz[]
+  createdAt   DateTime @default(now())
+}
+
+model Quiz {
+  id             String        @id @default(cuid())
+  title          String
+  description    String
+  categoryId     String
+  difficulty     Difficulty
+  totalQuestions Int           @default(0)
+  featured       Boolean       @default(false)
+  createdAt      DateTime      @default(now())
+  category       Category      @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  questions      Question[]
+  attempts       QuizAttempt[]
+  challenges     Challenge[]
+  ratings        QuizRating[]
+  runs           QuizRun[]
+
+  @@index([categoryId, difficulty])
+  @@index([featured, createdAt])
+}
+
+model QuizRating {
+  id        String   @id @default(cuid())
+  userId    String
+  quizId    String
+  rating    Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quiz      Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, quizId])
+  @@index([quizId, rating])
+}
+
+model QuizRun {
+  id          String     @id
+  quizId      String
+  userId      String?
+  challengeId String?
+  createdAt   DateTime   @default(now())
+  expiresAt   DateTime
+  completedAt DateTime?
+  quiz        Quiz       @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  user        User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  challenge   Challenge? @relation(fields: [challengeId], references: [id], onDelete: SetNull)
+
+  @@index([userId, completedAt])
+  @@index([expiresAt])
+}
+
+model Question {
+  id            String              @id @default(cuid())
+  quizId        String
+  questionText  String
+  optionA       String
+  optionB       String
+  optionC       String
+  optionD       String
+  correctOption String
+  explanation   String
+  difficulty    Difficulty
+  createdAt     DateTime            @default(now())
+  quiz          Quiz                @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  answers       QuizAttemptAnswer[]
+
+  @@index([quizId, difficulty])
+}
+
+model QuizAttempt {
+  id             String              @id @default(cuid())
+  userId         String
+  quizId         String
+  score          Int
+  totalQuestions Int
+  percentage     Float
+  timeTaken      Int
+  createdAt      DateTime            @default(now())
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quiz           Quiz                @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  answers        QuizAttemptAnswer[]
+
+  @@index([userId, createdAt])
+  @@index([quizId, percentage])
+}
+
+model QuizAttemptAnswer {
+  id             String      @id @default(cuid())
+  attemptId      String
+  questionId     String
+  selectedOption String?
+  isCorrect      Boolean
+  attempt        QuizAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question       Question    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptId, questionId])
+}
+
+model Challenge {
+  id           String          @id @default(cuid())
+  title        String
+  description  String
+  quizId       String
+  startDate    DateTime
+  endDate      DateTime
+  quiz         Quiz            @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  participants UserChallenge[]
+  runs         QuizRun[]
+
+  @@index([startDate, endDate])
+}
+
+model UserChallenge {
+  id          String    @id @default(cuid())
+  userId      String
+  challengeId String
+  score       Int
+  completedAt DateTime?
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, challengeId])
+}
+
+model AuthSession {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}

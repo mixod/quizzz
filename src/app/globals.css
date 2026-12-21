@@ -1,8 +1,13 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: dark;
+  --background: #09080f;
+  --surface: #12111b;
+  --foreground: #f7f4ff;
+  --muted: #9a96aa;
+  --purple: #a78bfa;
+  --red: #ef4444;
 }
 
 @theme inline {
@@ -12,15 +17,31 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
 body {
-  background: var(--background);
+  background:
+    radial-gradient(ellipse at 75% -10%, rgba(114, 75, 186, .17), transparent 34rem),
+    var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+button, a { -webkit-tap-highlight-color: transparent; }
+::selection { color: white; background: rgba(167, 139, 250, .4); }
+
+.glass {
+  background: linear-gradient(145deg, rgba(28, 26, 40, .88), rgba(17, 16, 25, .75));
+  border: 1px solid rgba(255,255,255,.075);
+  box-shadow: 0 24px 70px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.035);
+  backdrop-filter: blur(18px);
+}
+.noise {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");
+}
+.equalizer span { animation: equalize .85s ease-in-out infinite alternate; }
+.equalizer span:nth-child(2) { animation-delay: .2s; }
+.equalizer span:nth-child(3) { animation-delay: .4s; }
+.equalizer span:nth-child(4) { animation-delay: .12s; }
+@keyframes equalize { from { height: 6px; } to { height: 19px; } }
+.progress-shine { background-size: 200% 100%; animation: shine 2.4s linear infinite; }
+@keyframes shine { to { background-position: -200% 0; } }
